@@ -100,11 +100,11 @@ function fetchApiViaBrowser(url) {
     var browser = null;
     try {
         browser = Engine.newBrowser();
-        browser.launch(url, 20000);
-        var script = "(function(){var x=new XMLHttpRequest();x.open('GET'," + JSON.stringify(url) + ",false);x.send();return JSON.stringify({status:x.status,body:x.responseText});})()";
+        browser.launch(BASE_URL + "/", 20000);
+        var script = "(function(){var x=new XMLHttpRequest();x.open('GET'," + JSON.stringify(url) + ",false);x.send();return encodeURIComponent(JSON.stringify({status:x.status,body:x.responseText}));})()";
         var raw = null;
         try {
-            raw = browser.callJs(script, 10000);
+            raw = browser.callJs(script, 10000).select("body").text();
         } catch (e) {
             raw = null;
         }
@@ -113,12 +113,13 @@ function fetchApiViaBrowser(url) {
                 browser.html(5000);
             } catch (e2) {}
             try {
-                raw = browser.callJs(script, 10000);
+                raw = browser.callJs(script, 10000).select("body").text();
             } catch (e3) {
                 raw = null;
             }
         }
-        var response = parseJson(raw);
+        if (raw && raw.charAt(0) === '"') raw = JSON.parse(raw);
+        var response = parseJson(decodeURIComponent(raw || ""));
         if (!response || typeof response.status !== "number" || response.status < 200 || response.status >= 300) return null;
         return parseJson(response.body);
     } catch (e) {
